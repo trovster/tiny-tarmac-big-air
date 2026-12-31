@@ -25,15 +25,13 @@ const BIKE = `<g stroke="#1d1e23" stroke-width="7" stroke-linejoin="round">
   </g>`
 /** The white border that goes behind it. */
 const OUTLINE = `<path d="${FRAME}${GUARD}${PIPE}${SHIRT}${PEAK}M94 104h62l6 32v26H98z"/><path fill="none" stroke-linecap="round" d="${ARM}${FORK}"/><circle cx="54" cy="151" r="38"/><circle cx="214" cy="151" r="38"/><circle cx="146" cy="16" r="25"/>`
-/** The app icon, 320 × 320: the bike leaving the top of a ramp, in front of the flag. */
-const RAMP = 'M-60 290v-52q190 4 344-66l76 30v88z', LEAVING = 'translate(2 4) rotate(-17 134 150)', BEHIND = 'translate(26 -52) scale(1.25)'
+/** The app icon: the bike level on top of a flat-topped jump, in front of the flag, about 320 × 260 with its outline. */
+const JUMP = 'M-12 220L10 188h248l22 32z', BEHIND = 'translate(166 -54) scale(1.02)'
 export const ICON = `
-  <g fill="#fff" stroke="#fff" stroke-width="24" stroke-linejoin="round"><g transform="${LEAVING}">${OUTLINE}</g><g transform="${BEHIND}"><path stroke-width="20" d="${cloth(0, 1, 0, 1)}"/><path d="${POLE}" stroke-width="34" stroke-linecap="round"/></g></g>
+  <g fill="#fff" stroke="#fff" stroke-width="26" stroke-linejoin="round"><path d="${JUMP}M54 151h160v38H54z"/>${OUTLINE}<path transform="${BEHIND}" d="${cloth(0, 1, 0, 1)}"/></g>
   <g transform="${BEHIND}">${FLAG}</g>
-  <path fill="#c98a4b" stroke="#1d1e23" stroke-width="8" stroke-linejoin="round" d="${RAMP}"/><path fill="none" stroke="#fff6e4" stroke-width="10" d="M206 197l76-28"/>
-  <g transform="${LEAVING}">${BIKE}</g>`
-/** The same without the flag, for when it's 32 pixels wide. */
-export const TINY = `<path fill="#c98a4b" d="${RAMP}"/><g transform="${LEAVING}"><g fill="#fff" stroke="#fff" stroke-width="22" stroke-linejoin="round">${OUTLINE}</g>${BIKE}</g>`
+  <path fill="#c98a4b" stroke="#1d1e23" stroke-width="8" stroke-linejoin="round" d="${JUMP}"/>
+  ${BIKE}`
 /** Where they stand on the logo: the flag is in the same place on every game in the series, and stays inside the end of the slab under it. */
 const BIKE_AT = 'translate(556 27) scale(.9)', FLAG_AT = 'translate(860 34) scale(.95)'
 /** The title lockup: Tiny Tarmac's road-sign slabs with the bike and the chequered flag, and a plate for the game's name. */

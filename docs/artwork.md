@@ -7,7 +7,7 @@ npm run artwork      # needs Chrome or Playwright's headless Chromium (CHROME_BI
 ```
 
 - **Logo:** `public/assets/ui/logo.webp`, drawn from `src/ui/logo.ts`. Tiny Tarmac's road-sign slabs, with the icon's bike where the truck usually is, the chequered flag beside it, and a plate with the game's name in its own colour. The splash in `index.html` shows it with a loading bar under it; if the shape changes, update its `aspect-ratio`.
-- **App icons:** `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png` and `icon-512.png` in `public/assets/ui/`. A motocross bike leaving the top of a ramp in front of the flag, square and full-bleed, because iOS and Android round the corners themselves.
+- **App icons:** `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png` and `icon-512.png` in `public/assets/ui/`. A motocross bike, level on top of a flat-topped jump and in front of the flag, like the other Two Wheels icons, square and full-bleed, because iOS and Android round the corners themselves.
 - **Artwork:** `brand/artwork.webp` (2400 × 1200), without the logo, for the game's page on games.trovster.com, whose logo covers the left of it. The real game: the second jump of Molehill, with the bikes posed.
 - **Social card:** `public/assets/img/og-image.jpg` (1200 × 630). The same jump, with the logo beside it.
 - **iOS launch images:** `scripts/startup-images.py`. Not committed: the deploy workflow makes them before the build.

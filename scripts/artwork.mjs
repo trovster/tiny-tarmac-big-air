@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createServer } from 'vite'
-import { ICON, LOGO, TINY } from '../src/ui/logo.ts'
+import { ICON, LOGO } from '../src/ui/logo.ts'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const OUT = join(ROOT, 'public/assets')
@@ -51,9 +51,9 @@ const page = async (html, width, height, transparent = false) => {
 await send('Runtime.enable'); await send('Page.enable')
 const face = `@font-face{font-family:Barlow;font-weight:900;font-style:italic;src:url(data:font/woff2;base64,${readFileSync(join(ROOT, 'node_modules/@fontsource/barlow/files/barlow-latin-900-italic.woff2')).toString('base64')})}`
 
-// 1. Icons: a bike leaving a ramp, and the flag, on the brand background, square and full-bleed (iOS and Android apply their own corner masks).
-for (const [file, size] of [['favicon-32', 32], ['apple-touch-icon', 180], ['icon-192', 192], ['icon-512', 512]]) {
-  await page(`<body style="margin:0;background:${BG};display:grid;place-items:center;height:100vh"><svg style="width:100%" viewBox="${size < 64 ? '-6 -26 280 280' : '-26 -46 320 320'}">${size < 64 ? TINY : ICON}</svg>`, size, size)
+// 1. Icons: a bike on top of a jump, and the flag, on the brand background, square and full-bleed (iOS and Android apply their own corner masks).
+for (const [file, size, fill] of [['favicon-32', 32, 1], ['apple-touch-icon', 180, 0.86], ['icon-192', 192, 0.86], ['icon-512', 512, 0.86]]) {
+  await page(`<body style="margin:0;background:${BG};display:grid;place-items:center;height:100vh"><svg style="width:${fill * 100}%" viewBox="-32 -45 332 292">${ICON}</svg>`, size, size)
   await shot(`ui/${file}.png`)
 }
 // 2. Logo: the title lockup, on its own and transparent.
