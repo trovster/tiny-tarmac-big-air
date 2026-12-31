@@ -57,7 +57,7 @@ for (const [file, size] of [['favicon-32', 32], ['apple-touch-icon', 180], ['ico
   await shot(`ui/${file}.png`)
 }
 // 2. Logo: the title lockup, on its own and transparent.
-await page(`<style>${face}body{margin:0}svg{display:block;width:100vw}</style>${LOGO}`, 1500, 906, true)
+await page(`<style>${face}body{margin:0}svg{display:block;width:100vw}</style>${LOGO}`, 1500, 936, true)
 await shot('ui/logo.webp', 'webp', 90)
 // 3. The game itself, posed: six bikes in the air over the second jump of Molehill, coming towards us. On its own, then as the social card with the logo over it.
 const server = await createServer({ root: ROOT, logLevel: 'warn', server: { port: 0, hmr: false } })
