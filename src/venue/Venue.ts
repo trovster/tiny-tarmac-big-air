@@ -68,6 +68,8 @@ export class Venue {
     this.lamps.forEach((l, i) => this.pools!.setMatrixAt(i, m.makeTranslation(l.x, l.y + 0.16, l.z)))
     this.pools.frustumCulled = false; this.root.add(this.pools)
   }
+  /** Puts the gate up, or down, at once. */
+  shut(on: boolean) { this.gate.rotation.x = on ? 0 : 1.5 }
   update(time: number, dt: number, open: boolean) {
     this.crowd.update(time)
     this.gate.rotation.x += ((open ? 1.5 : 0) - this.gate.rotation.x) * (1 - Math.exp(-16 * dt))

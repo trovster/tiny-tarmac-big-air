@@ -72,18 +72,18 @@ export class Showroom {
       const look = `${colours[i]} ${numbers[i]}`
       if (this.looks[i] === look) return
       this.bikes[i]?.root.removeFromParent(); this.bikes[i]?.dispose()
-      this.looks[i] = look; this.bikes[i] = new BikeModel(def, colours[i], numbers[i]); this.scene.add(this.bikes[i].root)
+      this.looks[i] = look; this.bikes[i] = new BikeModel(def, colours[i], numbers[i]); this.bikes[i].park(); this.scene.add(this.bikes[i].root)
     })
   }
   /** Fits the turntable into a box on the page, given in CSS pixels from the top left of the canvas. */
   private aim(w: number, h: number, box: { x: number; y: number; w: number; h: number }, tilt: number) {
-    const c = this.camera, scale = Math.min(box.w / (TABLE * 2 + 0.2), box.h / (TABLE * 2 * Math.sin(tilt) + 1.75)), far = h / (2 * HALF * scale)
-    c.aspect = w / h; c.position.set(0, Math.sin(tilt) * far + 0.7, Math.cos(tilt) * far); c.lookAt(0, 0.7, 0)
+    const c = this.camera, scale = Math.min(box.w / (TABLE * 2 + 0.2), box.h / (TABLE * 2 * Math.sin(tilt) + 1.3)), far = h / (2 * HALF * scale)
+    c.aspect = w / h; c.position.set(0, Math.sin(tilt) * far + 0.3, Math.cos(tilt) * far); c.lookAt(0, 0.3, 0)
     c.setViewOffset(w, h, w / 2 - box.x - box.w / 2, h / 2 - box.y - box.h / 2, w, h)
   }
   /** Side on, facing right, with room for the name underneath. */
   private profile(w: number, h: number) {
-    const c = this.side, wide = Math.max(3.3, 2.75 * w / h), tall = wide * h / w, far = tall / (2 * Math.tan(4.5 * Math.PI / 180)), mid = tall / 2 - (tall - 2.0) * 0.72
+    const c = this.side, wide = Math.max(3, 2.25 * w / h), tall = wide * h / w, far = tall / (2 * Math.tan(4.5 * Math.PI / 180)), mid = tall / 2 - (tall - 1.4) * 0.72
     c.aspect = w / h; c.position.set(0, mid + far * 0.05, far); c.lookAt(0, mid, 0); c.updateProjectionMatrix()
   }
   render(renderer: WebGLRenderer, canvas: HTMLCanvasElement, stage: Element, windows: Element[], chosen: number, dt: number) {

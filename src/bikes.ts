@@ -1,10 +1,12 @@
-import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshPhongMaterial, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshPhongMaterial, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { ELBOW, facing, FOOT, HAND, HEAD, HIP, joints, KNEE, Ragdoll, SHOULDER } from './Ragdoll'
 import { roundel } from './roundel'
 import { Batch, shade } from './Shapes'
 import type { Colour, Place } from './Shapes'
 import { BIKE } from './game/Bike'
+import { VERGE } from './game/Track'
 import type { Bike, BikeDef, Model } from './game/Bike'
 
 const DARK = 0x26272d, BLACK = 0x17181c, CHROME = 0xd3d8dd, STEEL = 0x8f959d, CREAM = 0xf3ead6, YELLOW = 0xffbe3d, GOLD = 0xc9a24a, RED = 0xd8352c, LEATHER = 0x6d452c
@@ -30,6 +32,12 @@ class Part {
   ring(colour: Colour, r: number, thick: number, place: Place = {}) { this.b.add(new TorusGeometry(r, thick, 8, 24), colour, place); return this }
   ball(colour: Colour, r: number, place: Place = {}) { this.b.add(new SphereGeometry(r, 16, 12), colour, place); return this }
   /** Turned on a lathe round the y axis, from [radius, height] points going up. */
+  /** Goggles: a rounded lens that stands a little out of a frame of this radius, going round it as far as `wide` (radians) and `high` (m) from the middle. */
+  lens(colour: Colour, radius: number, wide: number, high: number, place: Place = {}) {
+    const n = 24, tris: number[] = [], at = (j: number, side: number, out: number): V => { const u = Math.sin((j / n - 0.5) * Math.PI), y = side * high * (1 - u ** 4) ** 0.25; return [Math.sin(u * wide) * (radius + out), y, Math.cos(u * wide) * (radius + out)] }
+    for (let j = 0; j < n; j++) for (const [p, q] of [[[-1, -0.004], [-1, 0.005]], [[-1, 0.005], [1, 0.005]], [[1, 0.005], [1, -0.004]]]) tris.push(...at(j, p[0], p[1]), ...at(j + 1, p[0], p[1]), ...at(j + 1, q[0], q[1]), ...at(j, p[0], p[1]), ...at(j + 1, q[0], q[1]), ...at(j, q[0], q[1]))
+    this.b.add(solid(tris), colour, place); return this
+  }
   turned(colour: Colour, points: [number, number][], place: Place = {}, sides = 14) { this.b.add(new LatheGeometry(points.map(([r, y]) => new Vector2(r, y)), sides), colour, place); return this }
   rod(colour: Colour, a: V, b: V, r: number, end = r) {
     const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], flat = Math.hypot(x, z), l = Math.hypot(flat, y)
@@ -277,7 +285,7 @@ const PIECES: Record<'torso' | 'head' | 'arm' | 'fore' | 'thigh' | 'shin', (p: P
   },
   head(p, helmet) {
     p.as(0.7).ball(helmet, 0.165, { y: 0.15, z: -0.005, sz: 1.14, sy: 1.04 }).soft(helmet, 0.24, 0.12, 0.17, { y: 0.045, z: 0.13, rx: 0.12 }, 0.05).soft(BLACK, 0.12, 0.045, 0.02, { y: 0.045, z: 0.218 }, 0.01)
-    p.as(0.9).soft(BLACK, 0.27, 0.105, 0.12, { y: 0.145, z: 0.125 }, 0.045).soft(0xf08a2c, 0.21, 0.07, 0.03, { y: 0.15, z: 0.178 }, 0.014).as(0.1).turned(BLACK, [[0.171, -0.02], [0.176, 0], [0.171, 0.02]], { y: 0.145, z: -0.01, sz: 1.12 }, 24)
+    p.as(0.9).turned(BLACK, [[0.11, -0.052], [0.138, -0.052], [0.148, -0.043], [0.151, 0], [0.148, 0.043], [0.138, 0.052], [0.11, 0.052]], { y: 0.148, z: 0.05 }, 32).lens(0xf08a2c, 0.151, 0.92, 0.034, { y: 0.148, z: 0.05 }).as(0.1).turned(BLACK, [[0.171, -0.02], [0.176, 0], [0.171, 0.02]], { y: 0.145, z: -0.01, sz: 1.12 }, 24)
     p.as(0.5).sweep((_, x) => Math.abs(x) < 0.3 ? DARK : helmet === WHITE || helmet === CREAM ? BODY : WHITE, [[0.05, 0.285, 0.12, 0.012, 0.035], [0.2, 0.3, 0.125, 0.01, 0.03], [0.36, 0.275, 0.085, 0.008, 0.015]])
     p.as(0.7).sweep(helmet === WHITE || helmet === CREAM ? BODY : WHITE, [[-0.2, 0.17, 0.035, 0.008, 0.004], [-0.12, 0.285, 0.05, 0.01, 0.008], [0, 0.325, 0.05, 0.01, 0.008], [0.08, 0.305, 0.045, 0.01, 0.008]])
   },
@@ -374,8 +382,10 @@ export class BikeModel {
   private own: (MeshPhongMaterial | MeshLambertMaterial)[]
   private flames: Mesh
   private f: Frame
-  private spin = 0; private spun = 0; private roll = 0; private squat = 0; private sink = 0; private last = 0; private turned = 0; private yaw = 0
+  private spin = 0; private spun = 0; private roll = 0; private squat = 0; private sink = 0; private last = 0; private turned = 0; private yaw = NaN
   private pose = { ...SIT }; private trick = 0; private wild = 0
+  /** Where the rider's joints are on the bike, and the rider when they aren't on it. */
+  private joints = joints(); private limp?: Ragdoll
   constructor(def: BikeDef, colour: number, number: number) {
     const c = build(def.id), f = this.f = FRAMES[def.id], paint = new Color(colour)
     const phong = () => new MeshPhongMaterial({ vertexColors: true, color: lift, specular: 0x9a9a9a, shininess: 60 })
@@ -398,25 +408,29 @@ export class BikeModel {
     this.tilt.add(this.bike, this.rider); this.root.add(this.tilt); this.root.rotation.order = 'YXZ'; this.rider.rotation.order = 'YXZ'
     this.sit(SIT, 0, 0)
   }
+  /** On its stand, with nobody on it, for the garage. */
+  park() { this.rider.visible = false; this.tilt.rotation.z = 0.16; this.steer.rotation.y = 0.28 }
   /** Hangs a limb from `a`, pointing at `b`, with its front towards `face`. */
   private hang(name: string, a: Vector3, b: Vector3, face: Vector3) {
     const [x, y, z] = axis; y.copy(a).sub(b).normalize(); x.crossVectors(y, face).normalize(); z.crossVectors(x, y)
     this.bones[name].matrix.copy(basis.makeBasis(x, y, z).setPosition(a))
   }
   /** Two bones from `a` to `b`, with the joint pushed towards `bend`. */
-  private limb(names: [string, string], a: Vector3, b: Vector3, l1: number, l2: number, bend: Vector3, face: Vector3) {
+  private limb(names: [string, string], a: Vector3, b: Vector3, l1: number, l2: number, bend: Vector3, face: Vector3): Vector3[] {
     const way = one.copy(b).sub(a), far = Math.min(way.length(), l1 + l2 - 0.004); way.normalize()
     const end = two.copy(a).addScaledVector(way, far), k = (l1 * l1 - l2 * l2 + far * far) / (2 * far), h = Math.sqrt(Math.max(0, l1 * l1 - k * k))
     const push = bend.clone().addScaledVector(way, -bend.dot(way)).normalize(), mid = a.clone().addScaledVector(way, k).addScaledVector(push, h), tip = end.clone()
     this.hang(names[0], a, mid, face); this.hang(names[1], mid, tip, face)
+    return [a, mid, tip]
   }
   /** Puts the rider together: hips on or above the seat, hands and feet where they belong, and the rest to suit. */
   private sit(p: Pose, steer: number, stunt: number, trick = this.trick) {
-    const { f, bones } = this, t = STUNTS[trick], s = stunt * stunt * (3 - 2 * stunt), z = f.seat[0] + mix(p.z, t.z, s), y = f.seat[1] - this.sink + mix(p.y, t.y, s), lean = mix(p.lean, t.lean, s), side = (t.side ?? 0) * s
+    const { f, bones, joints: j } = this, t = STUNTS[trick], s = stunt * stunt * (3 - 2 * stunt), z = f.seat[0] + mix(p.z, t.z, s), y = f.seat[1] - this.sink + mix(p.y, t.y, s), lean = mix(p.lean, t.lean, s), side = (t.side ?? 0) * s
     const hip = new Vector3(side * 0.3, y, z), up = new Vector3(side * 0.4, Math.cos(lean), Math.sin(lean)).normalize(), ahead = new Vector3(0, -Math.sin(lean), Math.cos(lean)), top = hip.clone().addScaledVector(up, BONES.back)
     this.hang('torso', hip, hip.clone().sub(up), ahead)
     const neck = hip.clone().addScaledVector(up, BONES.back + 0.05), nod = lean * 0.22 // they look where they're going
     this.hang('head', neck, neck.clone().sub(new Vector3(side * 0.3, Math.cos(nod), Math.sin(nod))), new Vector3(-steer * 0.35, -Math.sin(nod), Math.cos(nod)))
+    j[HEAD].set(neck.x + side * 0.05, neck.y + Math.cos(nod) * 0.15, neck.z + Math.sin(nod) * 0.15)
     const { uy, uz } = fork(f), column = new Vector3(0, -uy, -uz), pivot = new Vector3(0, f.head[1] - this.sink, f.head[0])
     pair(q => {
       const name = q < 0 ? '-' : '+', grip = new Vector3(q * f.grips[0], f.grips[1] - this.sink + 0.02, f.grips[2]).sub(pivot).applyAxisAngle(column, -steer * 0.4).add(pivot)
@@ -425,15 +439,43 @@ export class BikeModel {
       if (t.feet) foot.lerp(new Vector3(q * t.feet[0], t.feet[1], t.feet[2]), s); else if (t.over && q < 0) foot.lerp(new Vector3(...t.over), s)
       const shoulder = top.clone().add(new Vector3(q * BONES.shoulder, -0.03, 0)), joint = hip.clone().add(new Vector3(q * BONES.hip, 0, 0))
       const elbow = new Vector3(q * 1.1, 0.25, -0.35), knee = new Vector3(q * 0.3, 0.45 - s * (t.feet ? 0.9 : 0), 1)
-      this.limb([`arm${name}`, `fore${name}`], shoulder, hand, BONES.arm, BONES.fore, elbow, ahead)
-      this.limb([`thigh${name}`, `shin${name}`], joint, foot, BONES.thigh, BONES.shin, knee, new Vector3(q * 0.12, 0.1, 1))
+      const i = q < 0 ? 0 : 1
+      ;[j[SHOULDER + i], j[ELBOW + i], j[HAND + i]] = this.limb([`arm${name}`, `fore${name}`], shoulder, hand, BONES.arm, BONES.fore, elbow, ahead)
+      ;[j[HIP + i], j[KNEE + i], j[FOOT + i]] = this.limb([`thigh${name}`, `shin${name}`], joint, foot, BONES.thigh, BONES.shin, knee, new Vector3(q * 0.12, 0.1, 1))
     })
     for (const b of Object.values(bones)) b.matrixWorldNeedsUpdate = true
+  }
+  /** Over the bars they go, and `back` (0 to 1) on again. */
+  private flop(b: Bike, dt: number, back: number) {
+    const { rider, tilt, bones } = this, sin = Math.sin(b.way), cos = Math.cos(b.way)
+    let { limp } = this
+    if (!limp) {
+      limp = this.limp = new Ragdoll(); rider.updateWorldMatrix(true, false)
+      this.joints.forEach((p, i) => limp!.at[i].copy(p).applyMatrix4(rider.matrixWorld))
+      const side = Math.sin(b.s * 7), pace = b.v * 0.6
+      limp.throw(new Vector3(sin * pace - cos * side * 1.5, 1, cos * pace + sin * side * 1.5), new Vector3(cos * 5.5 + sin * side * 2, side * 2, -sin * 5.5 + cos * side * 2))
+    }
+    const { track } = b, m = limp.at[HIP].clone(), { s, d, frame } = track.locate(m.x, m.z, b.s), ys = Math.sin(frame.yaw), yc = Math.cos(frame.yaw), edge = frame.half + VERGE - 0.2
+    limp.step(dt, p => { // the ground under a joint, inside the bales
+      const x = p.x - m.x, z = p.z - m.z, right = d - x * yc + z * ys, over = Math.max(0, Math.abs(right) - edge) * Math.sign(right)
+      p.x += yc * over; p.z -= ys * over
+      return track.land(s + x * ys + z * yc, right - over)
+    }, 46)
+    // From here on everything is where it is in the world, so the bike is taken out of it.
+    tilt.updateWorldMatrix(true, false); rider.matrixAutoUpdate = false; rider.matrix.copy(tilt.matrixWorld).invert()
+    let { at } = limp
+    if (back) { this.sit(SIT, 0, 0); at = limp.climb(this.joints, tilt.matrixWorld, back) }
+    const across = new Vector3(), up = new Vector3(), ahead = new Vector3(); facing(at, across, up, ahead)
+    const hip = at[HIP].clone().add(at[HIP + 1]).multiplyScalar(0.5), neck = hip.clone().addScaledVector(up, BONES.back + 0.05), hang = (name: string, a: Vector3, z: Vector3) => this.hang(name, a, z, two.crossVectors(across, one.copy(a).sub(z)))
+    this.hang('torso', hip, hip.clone().sub(up), ahead); hang('head', neck, neck.clone().multiplyScalar(2).sub(at[HEAD]))
+    ;['-', '+'].forEach((q, i) => { hang('arm' + q, at[SHOULDER + i], at[ELBOW + i]); hang('fore' + q, at[ELBOW + i], at[HAND + i]); hang('thigh' + q, at[HIP + i], at[KNEE + i]); hang('shin' + q, at[KNEE + i], at[FOOT + i]) })
+    for (const o of Object.values(bones)) o.matrixWorldNeedsUpdate = true
   }
   update(b: Bike, dt: number, time: number) {
     const { root, f, pose } = this, ease = (rate: number) => 1 - Math.exp(-rate * dt), speed = Math.abs(b.v)
     root.position.set(b.x, b.y, b.z); root.rotation.set(-b.pitch, b.yaw, 0)
-    const rate = dt ? Math.atan2(Math.sin(b.yaw - this.yaw), Math.cos(b.yaw - this.yaw)) / dt : 0, push = dt ? Math.max(-32, Math.min(32, (b.v - this.last) / dt)) : 0
+    const swing = Math.atan2(Math.sin(b.yaw - this.yaw), Math.cos(b.yaw - this.yaw)), rate = dt && Math.abs(swing) < 0.4 ? swing / dt : 0, push = dt ? Math.max(-32, Math.min(32, (b.v - this.last) / dt)) : 0
+    // (The first time, and after a reset, it has been put there, and hasn't turned.)
     this.yaw = b.yaw; this.last = b.v; this.turned += (rate - this.turned) * ease(12)
     // Lean into corners, and lay it over in the air as well.
     const want = b.flying ? b.steer * 0.55 : Math.max(-0.75, Math.min(0.75, -this.turned * Math.max(speed, 3) / 26 + b.steer * Math.min(1, speed / 12) * 0.12))
@@ -443,7 +485,7 @@ export class BikeModel {
     if (this.wild < 0 && !b.flying) this.squat = Math.min(0.2, 0.05 - this.wild * 0.017)
     this.wild = b.flying ? Math.min(b.vy, -0.01) : 0
     this.squat += (load - this.squat) * ease(b.flying ? 14 : 9); this.sink = this.squat
-    const down = b.down ? 1 - b.down / BIKE.down : -1, fell = down < 0 ? 0 : Math.min(1, down * 5)
+    const back = b.down ? 1 - MathUtils.smoothstep(b.down, 0, 0.3) : 0, fell = b.down ? Math.min(1, (BIKE.down - b.down) * 3.4) * (1 - back) : 0
     this.tilt.rotation.z = 0; this.bike.rotation.set(0, 0, mix(this.roll, 1.42, fell)); this.bike.position.set(0, fell * 0.16, 0); this.bike.rotation.y = fell * 0.9
     this.chassis.position.y = -this.sink; this.chassis.rotation.x = b.flying ? 0 : Math.max(-0.05, Math.min(0.05, -push * 0.0016))
     this.legs.position.set(0, this.sink * 0.9, this.sink * -0.42); this.arm.rotation.x = Math.asin(Math.max(-0.4, Math.min(0.4, this.sink / Math.abs(f.back.z - f.pivot[0]))))
@@ -456,11 +498,9 @@ export class BikeModel {
     for (const k of ['z', 'y', 'lean'] as const) pose[k] += (standing[k] - pose[k]) * slack
     if (b.stunt) this.trick = b.trick
     const { rider } = this
-    if (down >= 0) { // a somersault or two, and a slide
-      const fly = Math.min(1, down * 1.7), away = 1 - (1 - fly) ** 2, back = Math.max(0, down - 0.8) * 5
-      rider.position.set(-0.9 * away * (1 - back), Math.sin(fly * Math.PI) * 0.9 + mix(0, -f.seat[1] + 0.35, fly) * (1 - back), 3.2 * away * (1 - back)); rider.rotation.set(mix(away * Math.PI * 2 + away * 1.2, Math.PI * 2, back), 0, away * 0.5 * (1 - back))
-      this.sit(SIT, 0, Math.min(1, down * 6) * (1 - Math.min(1, back)), 1)
-    } else {
+    if (b.down) this.flop(b, dt, back)
+    else {
+      this.limp = undefined; rider.matrixAutoUpdate = true
       rider.position.set(0, 0, 0); rider.rotation.set(0, 0, this.roll * (b.flying ? 0.9 : 0.8)); this.sit(pose, b.flying ? 0 : b.steer, b.stunt)
     }
     this.flames.visible = b.boosting; if (b.boosting) this.flames.scale.set(1, 1, 1 + 0.1 * Math.sin(time * 70))

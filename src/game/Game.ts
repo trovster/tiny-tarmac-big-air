@@ -136,6 +136,7 @@ export class Game {
       this.venue.mood(def.place === 'forest' ? 0x86a05c : m.leaves, m.glow)
       this.rain.mesh.visible = def.light === 'rain'
     }
+    this.venue!.shut(race.countdown > 0)
     vehicleMood(this.light.current.glow)
     this.bikes.forEach(c => { c.root.removeFromParent(); c.dispose() })
     this.bikes = race.racers.map(r => new BikeModel(r.bike.def, r.colour, r.number))
